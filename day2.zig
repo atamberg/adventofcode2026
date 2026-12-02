@@ -14,7 +14,11 @@ pub fn main(init: std.process.Init) !void {
 
     const input = try parse_file(&file_reader.interface, allocator);
 
+    std.debug.print("========================= ANSWER ONE ==========================\n", .{});
     try problem_one(input);
+
+    std.debug.print("========================= ANSWER TWO ==========================\n", .{});
+    try problem_two(input, allocator);
 }
 
 fn parse_file(reader: *std.Io.Reader, allocator: std.mem.Allocator) ![]const u8 {
@@ -34,11 +38,8 @@ fn parse_file(reader: *std.Io.Reader, allocator: std.mem.Allocator) ![]const u8 
 
 fn problem_one(input: []const u8) !void {
 
-    //const pattern = "roygbv";
-
     var distance: i32 = 0;
     var head_pos: i32 = 0;
-    //var shift: i32 = 0;
 
     loop: for (input) |c| {
         var shift = switch (c) {
@@ -57,14 +58,34 @@ fn problem_one(input: []const u8) !void {
         head_pos = @mod(head_pos + shift, 6);
     }
 
-    std.debug.print("========================= ANSWER ONE ==========================\n", .{});
-    //for (top_three[0..3]) |idcount| {
-    //    std.debug.print("{s}, {}\n", idcount);
-    //}
 
     std.debug.print("{}\n", .{distance});
 
-    //const parseInt = std.fmt.parseInt;
+}
 
-    //return try parseInt(i32, top_three[0].id, 10) * try parseInt(i32, top_three[1].id, 10) * try parseInt(i32, top_three[2].id, 10);
+fn roygbv_to_weight(c: u8) i32 {
+    return switch (c) {
+        'o' => 1,
+        'y' => 2,
+        'g' => 3,
+        'b' => 4,
+        'v' => 5,
+        'r' => @as(i32,6),
+        else => unreachable,
+    };
+}
+
+fn problem_two(input: []const u8, allocator: std.mem.Allocator) !void {
+
+    const input_sorted = try allocator.alloc(u8, input.len);
+    @memcpy(input_sorted, input);
+
+    std.mem.sort(u8, input_sorted, {}, struct {
+        pub fn inner(_: void, a: u8, b: u8) bool {
+            return roygbv_to_weight(a) > roygbv_to_weight(b);
+        }
+    }.inner);
+
+    //std.debug.print("{s}\n", .{input_sorted});
+    try problem_one(input_sorted);
 }
