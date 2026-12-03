@@ -15,7 +15,7 @@ pub fn main(init: std.process.Init) !void {
     const input = try parse_file(&file_reader.interface, allocator);
 
     std.debug.print("========================= ANSWER ONE ==========================\n", .{});
-    problem_one(input);
+    try problem_one(input, allocator);
 
     //std.debug.print("========================= ANSWER TWO ==========================\n", .{});
     //try problem_two(input, allocator);
@@ -33,8 +33,35 @@ fn parse_file(reader: *std.Io.Reader, allocator: std.mem.Allocator) !std.ArrayLi
     return list;
 }
 
-fn problem_one(input: std.ArrayList([]const u8)) void {
-    for (input.items) |line| {
-        std.debug.print("{s}\n", .{line});
+fn problem_one(input: std.ArrayList([]const u8), allocator: std.mem.Allocator) !void {
+
+    var number_of_squares: u32 = 0;
+
+    for (input.items, 0..) |line, line_index| {
+        var tree_positions: std.ArrayList(usize) = .empty;
+        for (line, 0..) |c, i| {
+            if (c == '#') {
+                try tree_positions.append(allocator, i);
+            }
+        }
+        
+        var i: u32 = 0;
+        while (i < tree_positions.items.len) : (i += 1) {
+            var j: u32 = i + 1;
+            while (j < tree_positions.items.len) : (j += 1) {
+                const square_size = tree_positions.items[j] - tree_positions.items[i];
+                const bottom_side_index = line_index + square_size;
+                if (bottom_side_index >= input.items.len) {
+                    break;
+                } else {
+                    const bottom_side = input.items[bottom_side_index];
+                    if (bottom_side[tree_positions.items[i]] == '#' and bottom_side[tree_positions.items[j]] == '#') {
+                        number_of_squares += 1;
+                    }
+                }
+            }
+        }
     }
+
+    std.debug.print("{}\n", .{number_of_squares});
 }
