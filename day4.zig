@@ -12,21 +12,17 @@ pub fn main(init: std.process.Init) !void {
     var buffer: [4096]u8 = undefined;
     var file_reader = file.reader(init.io, &buffer);
 
-    var input_one = try parse_file_one(&file_reader.interface, allocator);
+    var input = try parse_file(&file_reader.interface, allocator);
+    defer input.deinit(allocator);
 
     std.debug.print("========================= ANSWER ONE ==========================\n", .{});
-    try problem_one(input_one, allocator);
-    input_one.deinit(allocator);
+    try problem_one(input, allocator);
 
-    try file_reader.seekTo(0);
-
-    var input_two = try parse_file_two(&file_reader.interface, allocator);
     std.debug.print("========================= ANSWER TWO ==========================\n", .{});
-    try problem_two(input_two, allocator);
-    input_two.deinit(allocator);
+    try problem_two(input, allocator);
 }
 
-fn parse_file_one(reader: *std.Io.Reader, allocator: std.mem.Allocator) !std.ArrayList([]const u8) {
+fn parse_file(reader: *std.Io.Reader, allocator: std.mem.Allocator) !std.ArrayList([]const u8) {
     var list: std.ArrayList([]const u8) = .empty;
 
     while (true) {
@@ -38,46 +34,30 @@ fn parse_file_one(reader: *std.Io.Reader, allocator: std.mem.Allocator) !std.Arr
     return list;
 }
 
-fn parse_file_two(reader: *std.Io.Reader, allocator: std.mem.Allocator) !std.ArrayList(u8) {
-    var list: std.ArrayList(u8) = .empty;
-
-    while (true) {
-        const slice = try reader.takeDelimiter('\n') orelse break;
-        try list.appendSlice(allocator, slice);
-    }
-    return list;
-}
-
 fn problem_one(input: std.ArrayList([]const u8), allocator: std.mem.Allocator) !void {
-    var min_amount: i32 = 0;
+    var min_total: i32 = 0;
     for (input.items) |bar_code| {
-        //std.debug.print("{s}\n", .{bar_code});
-        const min = partition: for (1..bar_code.len + 1) |partition_size| {
-            const buckets = try allocator.alloc(u8, partition_size);
-            defer allocator.free(buckets);
-            @memset(buckets, '?');
-
-            for (bar_code, 0..) |c, i| {
-                const bucket_pos = i % partition_size;
-
-                if (c != '?' and buckets[bucket_pos] != '?' and buckets[bucket_pos] != c) {
-                    //std.debug.print("skipped partition size {} because buckets value = {c} and current char = {c}\n", .{partition_size, buckets[bucket_pos], c});
-                    continue :partition;
-                }
-                if (c != '?') buckets[bucket_pos] = c;
-            }
-            break :partition partition_size;
-        } else unreachable;
-        min_amount += @intCast(min);
-        //std.debug.print("{}\n", .{min});
+        const min = try get_fewest_instructions(bar_code, allocator);
+        min_total += min;
     }
-    std.debug.print("{}\n", .{min_amount});
+    std.debug.print("{}\n", .{min_total});
 }
 
-fn problem_two(input: std.ArrayList(u8), allocator: std.mem.Allocator) !void {
-    const bar_code = input.items;
-    //std.debug.print("{s}\n", .{bar_code});
-    const min = partition: for (1..bar_code.len + 1) |partition_size| {
+fn problem_two(input: std.ArrayList([]const u8), allocator: std.mem.Allocator) !void {
+    var flat_list: std.ArrayList(u8) = .empty;
+    defer flat_list.deinit(allocator);
+
+    for (input.items) |line| {
+        try flat_list.appendSlice(allocator, line);
+    }
+
+    const bar_code = flat_list.items;
+    const min = try get_fewest_instructions(bar_code, allocator);
+    std.debug.print("{}\n", .{min});
+}
+
+fn get_fewest_instructions(bar_code: []const u8, allocator: std.mem.Allocator) !i32 {
+    return @intCast(partition: for (1..bar_code.len + 1) |partition_size| {
         const buckets = try allocator.alloc(u8, partition_size);
         defer allocator.free(buckets);
         @memset(buckets, '?');
@@ -92,6 +72,5 @@ fn problem_two(input: std.ArrayList(u8), allocator: std.mem.Allocator) !void {
             if (c != '?') buckets[bucket_pos] = c;
         }
         break :partition partition_size;
-    } else unreachable;
-    std.debug.print("{}\n", .{min});
+    } else unreachable);
 }
